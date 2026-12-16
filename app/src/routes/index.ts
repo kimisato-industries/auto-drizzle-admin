@@ -7,13 +7,13 @@ import { deriveCookieKey, SESSION_COOKIE } from "../request/session.js";
 import { ADMIN_CSS } from "../static/admin-css.js";
 import type { AdminState } from "../types.js";
 import { actionsHandler } from "./actions.js";
+import { loginHandler, logoutHandler, twoFactorHandler } from "./auth.js";
 import { type AdminContext, type AdminEnv, type AdminVars, errorPage } from "./context.js";
 import { dashboardHandler } from "./dashboard.js";
 import { deleteHandler } from "./delete.js";
 import { addHandler, changeHandler } from "./form.js";
 import { langHandler } from "./lang.js";
 import { listHandler } from "./list.js";
-import { loginHandler, logoutHandler } from "./login.js";
 import {
   authGuard,
   buildCsp,
@@ -84,6 +84,7 @@ export function buildApp(state: AdminState): Hono {
   // external では登録されないので、catchAll の 404 に落ちる。
   if (config.authMode === "builtin") {
     app.on(["GET", "POST"], "/login/", loginHandler);
+    app.on(["GET", "POST"], "/login/2fa/", twoFactorHandler);
     app.post("/logout/", logoutHandler);
   }
   app.post("/_lang/", langHandler); // 両モード
