@@ -6,6 +6,7 @@ import {
   cookieAttrs,
   deriveCookieKey,
   newCsrfToken,
+  newPendingSession,
   newSession,
   readSession,
   SESSION_COOKIE,
@@ -62,6 +63,63 @@ describe("session cookies", () => {
 
     const pulled = await read(app, "/admin/read", pair);
     expect(pulled.body).toMatchObject({ u: { id: "u1", name: "User" }, iat: NOW });
+  });
+
+  it("writes and reads a pending login without a user", async () => {
+    const { app } = await makeApp({
+      routes: (a, _key, opts) => {
+        a.get("/admin/write", async (c) => {
+          await writeSession(
+            c,
+            opts,
+            newPendingSession({ id: "u1", name: "User" }, "/admin/next/", NOW),
+          );
+          return c.text("ok");
+        });
+        a.get("/admin/read", async (c) => c.json(await readSession(c, opts, NOW)));
+      },
+    });
+
+    const pair = cookiePair(await app.request("http://localhost/admin/write"));
+    const pulled = await read(app, "/admin/read", pair);
+    expect(pulled.body).toEqual({
+      u: null,
+      csrf: expect.any(String),
+      iat: NOW,
+      pending: {
+        id: "u1",
+        name: "User",
+        next: "/admin/next/",
+        exp: NOW + 300,
+        attempts: 0,
+      },
+    });
+  });
+
+  it("rejects a correctly signed session with a pending login and a user", async () => {
+    const { app } = await makeApp({
+      routes: (a, key, opts) => {
+        a.get("/admin/write", async (c) => {
+          await setSignedCookie(
+            c,
+            SESSION_COOKIE,
+            JSON.stringify({
+              u: { id: "u1", name: "User" },
+              csrf: "token",
+              iat: NOW,
+              pending: { id: "u1", name: "User", next: "/", exp: NOW + 300, attempts: 0 },
+            }),
+            key,
+            cookieAttrs(c, opts.prefix, null),
+          );
+          return c.text("ok");
+        });
+        a.get("/admin/read", async (c) => c.json(await readSession(c, opts, NOW)));
+      },
+    });
+
+    const pair = cookiePair(await app.request("http://localhost/admin/write"));
+    expect((await read(app, "/admin/read", pair)).body).toBeNull();
   });
 
   it("sets Path, HttpOnly and SameSite, and Secure only over https", async () => {

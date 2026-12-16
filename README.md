@@ -28,7 +28,7 @@ AGENTS.md   このリポジトリで作業する際の規約
 - 一覧: 検索・フィルタ・並び替え・ページ送り。状態は全部 URL に載る
 - フォーム: 追加・変更。widget は見た目だけを決め、値の解釈は列の型だけで決まる
 - 削除: 単体・一括。確認ページを挟む
-- 認証: 組み込みログイン(自前の `verifyCredentials`)か、ホスト側の `getUser`
+- 認証: 組み込みログイン(自前の `verifyCredentials`、任意で TOTP の2要素認証)か、ホスト側の `getUser`
 - 権限: `view` / `add` / `change` / `delete` をモデルごと・利用者ごとに
 - i18n: en / ja。文言はすべて辞書から取り、HTML は自動エスケープ
 
@@ -107,6 +107,40 @@ export default app;
 `admin.register` は `admin.app` / `admin.fetch` を最初に読む前に呼ぶこと。読んだ後に呼ぶと
 `auto-drizzle-admin: register() must be called before admin.app / admin.fetch is used` で落ちる。
 
+### 2要素認証 (組み込みログイン)
+
+`auth.secondFactor` を足すと、パスワード成功後に `/login/2fa/` でコードを確認します。
+secret の生成・保管・登録画面・リカバリコード・コードの再利用防止とレート制限はホスト側の責務です。
+
+```ts
+import { generateTotpSecret, totpUri, verifyTotp } from "auto-drizzle-admin";
+
+// 登録時: secret をホストのユーザーへ保存し、QR で一度だけ渡す
+const totpSecret = generateTotpSecret();
+const uri = totpUri({ secret: totpSecret, accountName: user.email, issuer: "My Admin" });
+
+const admin = createAdmin({
+  db,
+  dialect: "sqlite",
+  basePath: "/admin",
+  secret,
+  auth: {
+    verifyCredentials: async (username, password) => findUser(username, password),
+    secondFactor: {
+      required: async (user) => user.twoFactorEnabled, // 省略時は全員必須
+      verify: async (user, code) => {
+        const counter = await verifyTotp(storedSecretOf(user), code);
+        if (counter === null || counter <= storedLastCounterOf(user)) return false;
+        saveLastCounter(user, counter); // 同じカウンターの再利用を拒否
+        return true;
+      },
+    },
+  },
+});
+```
+
+`secondFactor` は `getUser`(external) と併用できません。external の認証はホスト側のログインで行います。
+
 ## 設定 (`createAdmin`)
 
 | キー | 既定 | 説明 |
@@ -115,7 +149,7 @@ export default app;
 | `dialect` | — | `"sqlite"` か `"postgres"` |
 | `basePath` | — | `/` で始まる。`"/"` は `""` に正規化される |
 | `secret` | — | 32文字以上。cookie ごと・`basePath` ごとに鍵を導出する |
-| `auth` | — | `verifyCredentials`(組み込み) か `getUser`(external) のどちらか |
+| `auth` | — | `verifyCredentials`(組み込み、任意で `secondFactor`) か `getUser`(external) のどちらか |
 | `siteTitle` | `Site administration` | ヘッダーと `<title>` |
 | `timeZone` | 実行環境 | IANA 名。日時の表示・解釈と日付フィルタの「今日」に使う |
 | `sessionMaxAgeSec` | `28800` | 上限 `34560000` (400日) |
@@ -154,6 +188,7 @@ POST ${basePath}/:model/:pk/change/   変更
 GET  ${basePath}/:model/:pk/delete/   削除確認
 POST ${basePath}/:model/:pk/delete/   削除
 GET|POST ${basePath}/login/           ログイン (組み込みのみ)
+GET|POST ${basePath}/login/2fa/       2要素認証 (組み込み + secondFactor 設定時)
 POST ${basePath}/logout/              ログアウト (組み込みのみ)
 POST ${basePath}/_lang/               言語切替
 GET  ${basePath}/static/admin.css     スタイル
@@ -162,6 +197,7 @@ GET  ${basePath}/static/admin.css     スタイル
 ## セキュリティ
 
 - フォーム POST は Origin / `Sec-Fetch-Site` と、セッションごとの CSRF トークンを検査する
+- 2要素認証の pending 状態はログイン済みにせず、5分・5回で失効し、コードを HTML に描き戻さない
 - cookie は `HttpOnly` + `SameSite=Lax`。`publicOrigin` が https のときだけ `Secure`
 - 編集不可の列とリクエスト本文の未知のキーは読まない (mass assignment 対策)
 - password widget の値は一覧・フォーム・エラー再描画のどこにも出さない
@@ -178,7 +214,25 @@ pnpm example      # http://127.0.0.1:3000/admin/  admin / admin
 ```
 
 `pnpm example` は users / posts / tags を in-memory SQLite に seed したデモ。
-`HOST` / `PORT` / `ADMIN_PASSWORD` / `ADMIN_SECRET` で設定できる。
+`HOST` / `PORT` / `ADMIN_PASSWORD` / `ADMIN_SECRET` で設定できる。`ADMIN_TOTP_SECRET` に
+Base32 の secret を渡すと2要素認証が有効になり、登録用の `otpauth://` URI がログに表示される。
+
+2要素認証を試すには、ローカル確認用の固定 secret を渡して起動する:
+
+```sh
+ADMIN_TOTP_SECRET=JBSWY3DPEHPK3PXP pnpm example
+```
+
+起動ログの `otpauth://totp/...` を認証アプリに登録し（QR にする場合は URI をローカルで
+QR エンコードして読み取る）、`http://127.0.0.1:3000/admin/` から `admin` / `admin` で
+ログインする。認証アプリを使わず現在のコードを CLI で出す場合:
+
+```sh
+pnpm exec tsx -e 'import { generateTotpCode } from "./src/index.ts"; generateTotpCode("JBSWY3DPEHPK3PXP").then(console.log)'
+```
+
+デモのコード再利用防止カウンターはメモリ上だけなので、同じ30秒枠で再ログインするときは
+次のコードを待つ。
 
 ## 開発コマンド
 

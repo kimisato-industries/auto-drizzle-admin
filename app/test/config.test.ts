@@ -78,6 +78,47 @@ describe("createAdmin", () => {
       const auth = { getUser: async () => null, verifyCredentials: async () => null };
       expect(resolved({ auth }).authMode).toBe("external");
     });
+
+    it("accepts secondFactor with verifyCredentials", () => {
+      const secondFactor = { verify: async () => true };
+      const cfg = resolved({ auth: { verifyCredentials: async () => null, secondFactor } });
+      expect(cfg.auth.secondFactor).toBe(secondFactor);
+    });
+
+    it("accepts an optional required function", () => {
+      const secondFactor = { verify: async () => true, required: () => true };
+      expect(
+        resolved({ auth: { verifyCredentials: async () => null, secondFactor } }).auth.secondFactor,
+      ).toBe(secondFactor);
+    });
+
+    it("rejects secondFactor with getUser", () => {
+      rejects(
+        {
+          auth: {
+            getUser: async () => null,
+            secondFactor: { verify: async () => true },
+          },
+        },
+        "secondFactor",
+      );
+    });
+
+    it.each([
+      ["null", null],
+      ["a string", "totp"],
+      ["an array", []],
+      ["missing verify", {}],
+      ["a non-function verify", { verify: true }],
+      ["a non-function required", { verify: async () => true, required: true }],
+    ])("rejects secondFactor with %s", (_label, secondFactor) => {
+      rejects(
+        {
+          auth: { verifyCredentials: async () => null, secondFactor },
+        },
+        "secondFactor",
+      );
+    });
   });
 
   describe("sessionMaxAgeSec", () => {

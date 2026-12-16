@@ -12,7 +12,7 @@
 - `src/routes/index.ts` — ミドルウェアとルートの組み立て、静的 CSS、catchAll、onError
 - `src/routes/middleware.ts` — initVars / securityHeaders / session / user / authGuard / csrfToken
 - `src/routes/context.ts` — `AdminContext` の型、cookieOpts、pageChrome、errorPage、renderPage
-- `src/routes/login.ts` — 組み込みログインとログアウト
+- `src/routes/auth.ts` — 組み込みログインとログアウト（Phase 13 で `login.ts` から改名し2要素認証を追加）
 - `src/routes/lang.ts` — 言語切替
 - `src/routes/dashboard.ts` + `src/views/dashboard.tsx` — ダッシュボード
 - `src/views/layout.tsx` / `error.tsx` / `login.tsx` / `icons.tsx`
