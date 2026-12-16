@@ -2,15 +2,26 @@ import type { Context } from "hono";
 import { deleteCookie, getSignedCookie, setSignedCookie } from "hono/cookie";
 import type { AdminUser } from "../types.js";
 
+export interface PendingLogin {
+  id: string;
+  name: string;
+  next: string;
+  exp: number;
+  attempts: number;
+}
+
 export interface Session {
   /** ログイン中の利用者。外部認証モードでは常に null。 */
   u: AdminUser | null;
   csrf: string;
   /** 発行時刻 (unix 秒)。 */
   iat: number;
+  pending?: PendingLogin;
 }
 
 export const SESSION_COOKIE = "da_session";
+export const PENDING_LOGIN_TTL_SEC = 300;
+export const PENDING_LOGIN_MAX_ATTEMPTS = 5;
 
 export interface CookieOpts {
   key: ArrayBuffer;
@@ -78,8 +89,40 @@ export function newSession(user: AdminUser | null, now: number): Session {
   return { u: user, csrf: newCsrfToken(), iat: now };
 }
 
+export function newPendingSession(user: AdminUser, next: string, now: number): Session {
+  return {
+    u: null,
+    csrf: newCsrfToken(),
+    iat: now,
+    pending: {
+      id: user.id,
+      name: user.name,
+      next,
+      exp: now + PENDING_LOGIN_TTL_SEC,
+      attempts: 0,
+    },
+  };
+}
+
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function parsePending(raw: unknown): PendingLogin | null {
+  if (!isRecord(raw)) return null;
+  const { id, name, next, exp, attempts } = raw;
+  if (
+    typeof id !== "string" ||
+    typeof name !== "string" ||
+    typeof next !== "string" ||
+    typeof exp !== "number" ||
+    !Number.isFinite(exp) ||
+    !Number.isInteger(attempts) ||
+    (attempts as number) < 0
+  ) {
+    return null;
+  }
+  return { id, name, next, exp, attempts: attempts as number };
 }
 
 /** 署名が正しくても、中身が期待の形でなければ捨てる。 */
@@ -91,10 +134,21 @@ function parseSession(raw: string): Session | null {
     return null;
   }
   if (!isRecord(data)) return null;
-  const { u, csrf, iat } = data;
+  const { u, csrf, iat, pending } = data;
   if (typeof csrf !== "string" || csrf === "") return null;
   if (typeof iat !== "number" || !Number.isFinite(iat)) return null;
-  if (u === null) return { u: null, csrf, iat };
+  let parsedPending: PendingLogin | undefined;
+  if (pending !== undefined) {
+    if (u !== null) return null;
+    const p = parsePending(pending);
+    if (p === null) return null;
+    parsedPending = p;
+  }
+  if (u === null) {
+    return parsedPending === undefined
+      ? { u: null, csrf, iat }
+      : { u: null, csrf, iat, pending: parsedPending };
+  }
   if (!isRecord(u) || typeof u.id !== "string" || typeof u.name !== "string") return null;
   return { u: { id: u.id, name: u.name }, csrf, iat };
 }
@@ -111,7 +165,22 @@ export async function readSession(c: Context, o: CookieOpts, now: number): Promi
 
 export async function writeSession(c: Context, o: CookieOpts, s: Session): Promise<void> {
   // 明示的にキーを並べる。呼び出し側の余計なプロパティを cookie に載せないため。
-  const value = JSON.stringify({ u: s.u, csrf: s.csrf, iat: s.iat });
+  const pending =
+    s.pending === undefined
+      ? undefined
+      : {
+          id: s.pending.id,
+          name: s.pending.name,
+          next: s.pending.next,
+          exp: s.pending.exp,
+          attempts: s.pending.attempts,
+        };
+  const value = JSON.stringify({
+    u: s.u,
+    csrf: s.csrf,
+    iat: s.iat,
+    ...(pending === undefined ? {} : { pending }),
+  });
   await setSignedCookie(c, SESSION_COOKIE, value, o.key, {
     ...cookieAttrs(c, o.prefix, o.publicOrigin),
     maxAge: o.maxAgeSec,
