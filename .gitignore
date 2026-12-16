@@ -2,7 +2,9 @@
 .env.*
 !.env.*.sample
 
+.config/
 .hermes/
 .local/
 .cache/
 .npm/
+.bash_history

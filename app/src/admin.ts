@@ -70,6 +70,21 @@ export function resolveConfig(config: AdminConfig): AdminState["config"] {
   if (!hasGetUser && typeof auth?.verifyCredentials !== "function") {
     fail("auth must provide verifyCredentials or getUser");
   }
+  const secondFactor = auth?.secondFactor;
+  if (secondFactor !== undefined) {
+    if (hasGetUser) {
+      fail("auth.secondFactor cannot be used with getUser (external auth)");
+    }
+    if (typeof secondFactor !== "object" || secondFactor === null) {
+      fail("auth.secondFactor must be an object with verify");
+    }
+    if (typeof secondFactor.verify !== "function") {
+      fail("auth.secondFactor.verify must be a function");
+    }
+    if (secondFactor.required !== undefined && typeof secondFactor.required !== "function") {
+      fail("auth.secondFactor.required must be a function");
+    }
+  }
   if (
     sessionMaxAgeSec !== undefined &&
     // Hono の cookie シリアライザは 400 日超の Max-Age で例外を投げるので、ここで止める。

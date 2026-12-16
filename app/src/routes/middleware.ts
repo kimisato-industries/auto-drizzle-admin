@@ -90,9 +90,9 @@ export const authGuard: Mw = async (c, next) => {
   const { authMode, auth, prefix } = c.var.state.config;
   const { method } = c.req;
 
-  // ログイン画面自体はログアウト中でも開けなければならない。
+  // ログイン画面と2要素認証画面自体はログアウト中でも開けなければならない。
   // ここは固定のエンコード無しパスとの比較なので `c.req.path` で足りる。
-  const isLogin = c.req.path === `${prefix}/login/`;
+  const isLogin = c.req.path === `${prefix}/login/` || c.req.path === `${prefix}/login/2fa/`;
   if (
     authMode === "builtin" &&
     isLogin &&

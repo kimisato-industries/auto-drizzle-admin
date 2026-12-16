@@ -2,7 +2,7 @@ import Database from "better-sqlite3";
 import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { Hono } from "hono";
-import { type Admin, type AuthConfig, createAdmin } from "../src/index.js";
+import { type Admin, type AuthConfig, createAdmin, verifyTotp } from "../src/index.js";
 import { posts, tags, users } from "./schema.js";
 import { createSchema, seed } from "./seed.js";
 
@@ -67,16 +67,27 @@ export async function createExampleAdmin(opts: {
 export async function createExampleApp(opts: {
   secret: string;
   adminPassword: string;
+  totpSecret?: string;
 }): Promise<{ app: Hono; admin: Admin }> {
-  const admin = await createExampleAdmin({
-    secret: opts.secret,
-    auth: {
-      verifyCredentials: async (username, password) =>
-        username === "admin" && password === opts.adminPassword
-          ? { id: "admin", name: "admin" }
-          : null,
-    },
-  });
+  const totpSecret = opts.totpSecret;
+  let lastCounter = -1;
+  const auth: AuthConfig = {
+    verifyCredentials: async (username, password) =>
+      username === "admin" && password === opts.adminPassword
+        ? { id: "admin", name: "admin" }
+        : null,
+  };
+  if (totpSecret !== undefined) {
+    auth.secondFactor = {
+      verify: async (_user, code) => {
+        const counter = await verifyTotp(totpSecret, code);
+        if (counter === null || counter <= lastCounter) return false;
+        lastCounter = counter;
+        return true;
+      },
+    };
+  }
+  const admin = await createExampleAdmin({ secret: opts.secret, auth });
 
   const app = new Hono();
   app.get("/", (c) => c.redirect("/admin/"));

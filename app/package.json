@@ -1,6 +1,6 @@
 {
   "name": "auto-drizzle-admin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Django Admin-style, server-rendered CRUD admin for Drizzle ORM tables (learning rebuild)",
   "type": "module",
@@ -25,7 +25,7 @@
     "prepack": "pnpm build",
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
     "format": "biome check --write .",
-    "example": "tsx example/server.ts"
+    "example": "HOST=${HOST:-0.0.0.0} tsx example/server.ts"
   },
   "engines": {
     "node": ">=22"

@@ -27,10 +27,16 @@ export interface AdminConfig {
   publicOrigin?: string;
 }
 
+export interface SecondFactorConfig {
+  required?: (user: AdminUser) => Promise<boolean> | boolean;
+  verify: (user: AdminUser, code: string) => Promise<boolean>;
+}
+
 export interface AuthConfig {
   verifyCredentials?: (username: string, password: string) => Promise<AdminUser | null>;
   getUser?: (req: Request) => Promise<AdminUser | null>;
   loginUrl?: string;
+  secondFactor?: SecondFactorConfig;
 }
 
 export interface AdminUser {

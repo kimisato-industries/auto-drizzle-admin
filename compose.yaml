@@ -16,6 +16,8 @@ services:
     env_file: .env.ai.local
     command: /bin/bash -c "
       sleep infinity"
+    ports:
+      - "3000:3000"
     tty: true
     stdin_open: true
 
