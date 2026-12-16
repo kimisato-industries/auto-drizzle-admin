@@ -29,7 +29,7 @@ AGENTS.md   conventions for working in this repository
 - Forms: add and change. A widget only decides appearance; how a value is parsed
   depends solely on the column type
 - Delete: single and bulk, both behind a confirmation page
-- Auth: built-in login (your own `verifyCredentials`) or `getUser` from the host app
+- Auth: built-in login (your own `verifyCredentials`, optionally with TOTP two-factor auth) or `getUser` from the host app
 - Permissions: `view` / `add` / `change` / `delete`, per model and per user
 - i18n: en / ja. Every string comes from a dictionary, and HTML is escaped automatically
 
@@ -110,6 +110,42 @@ export default app;
 Call `admin.register` before the first read of `admin.app` / `admin.fetch`. A later call throws
 `auto-drizzle-admin: register() must be called before admin.app / admin.fetch is used`.
 
+### Two-factor authentication (built-in login)
+
+Adding `auth.secondFactor` asks for a code at `/login/2fa/` after the password succeeds.
+Secret generation and storage, enrollment UI, recovery codes, code replay prevention and rate
+limiting are the host's responsibility.
+
+```ts
+import { generateTotpSecret, totpUri, verifyTotp } from "auto-drizzle-admin";
+
+// Enrollment: store the secret on the user and hand it over once as a QR code
+const totpSecret = generateTotpSecret();
+const uri = totpUri({ secret: totpSecret, accountName: user.email, issuer: "My Admin" });
+
+const admin = createAdmin({
+  db,
+  dialect: "sqlite",
+  basePath: "/admin",
+  secret,
+  auth: {
+    verifyCredentials: async (username, password) => findUser(username, password),
+    secondFactor: {
+      required: async (user) => user.twoFactorEnabled, // defaults to true for everyone
+      verify: async (user, code) => {
+        const counter = await verifyTotp(storedSecretOf(user), code);
+        if (counter === null || counter <= storedLastCounterOf(user)) return false;
+        saveLastCounter(user, counter); // reject reuse of the same counter
+        return true;
+      },
+    },
+  },
+});
+```
+
+`secondFactor` cannot be combined with `getUser` (external auth); two-factor login belongs in
+the host's own login flow there.
+
 ## Configuration (`createAdmin`)
 
 | Key | Default | Description |
@@ -118,7 +154,7 @@ Call `admin.register` before the first read of `admin.app` / `admin.fetch`. A la
 | `dialect` | — | `"sqlite"` or `"postgres"` |
 | `basePath` | — | Must start with `/`. `"/"` is normalized to `""` |
 | `secret` | — | 32+ characters. A key is derived per cookie and per `basePath` |
-| `auth` | — | Either `verifyCredentials` (built-in) or `getUser` (external) |
+| `auth` | — | Either `verifyCredentials` (built-in, optional `secondFactor`) or `getUser` (external) |
 | `siteTitle` | `Site administration` | Header text and `<title>` |
 | `timeZone` | host default | IANA name. Used to display and parse date-times and for the "today" date filter |
 | `sessionMaxAgeSec` | `28800` | At most `34560000` (400 days) |
@@ -157,6 +193,7 @@ POST ${basePath}/:model/:pk/change/   change
 GET  ${basePath}/:model/:pk/delete/   delete confirmation
 POST ${basePath}/:model/:pk/delete/   delete
 GET|POST ${basePath}/login/           login (built-in only)
+GET|POST ${basePath}/login/2fa/       two-factor auth (built-in with secondFactor)
 POST ${basePath}/logout/              logout (built-in only)
 POST ${basePath}/_lang/               language switch
 GET  ${basePath}/static/admin.css     stylesheet
@@ -165,6 +202,8 @@ GET  ${basePath}/static/admin.css     stylesheet
 ## Security
 
 - Form POSTs are checked against Origin / `Sec-Fetch-Site` and a per-session CSRF token
+- A two-factor pending login is not authenticated, expires after 5 minutes / 5 attempts, and
+  never redraws the submitted code
 - Cookies are `HttpOnly` + `SameSite=Lax`; `Secure` only when `publicOrigin` is https
 - Read-only columns and unknown body keys are never read (mass-assignment protection)
 - A password-widget value never reaches the HTML: not in the list, the form, or a 400 re-render
@@ -182,7 +221,26 @@ pnpm example      # http://127.0.0.1:3000/admin/  admin / admin
 ```
 
 `pnpm example` seeds users / posts / tags into an in-memory SQLite database.
-Configure it with `HOST` / `PORT` / `ADMIN_PASSWORD` / `ADMIN_SECRET`.
+Configure it with `HOST` / `PORT` / `ADMIN_PASSWORD` / `ADMIN_SECRET`. Set
+`ADMIN_TOTP_SECRET` to a Base32 secret to enable two-factor auth; the enrollment `otpauth://`
+URI is printed on startup.
+
+To try two-factor auth with a fixed secret for local testing:
+
+```sh
+ADMIN_TOTP_SECRET=JBSWY3DPEHPK3PXP pnpm example
+```
+
+Register the `otpauth://totp/...` URI from the startup log in your authenticator app (encode it
+as a QR code locally if the app needs one), then log in at `http://127.0.0.1:3000/admin/` with
+`admin` / `admin`. To print the current code from the CLI instead:
+
+```sh
+pnpm exec tsx -e 'import { generateTotpCode } from "./src/index.ts"; generateTotpCode("JBSWY3DPEHPK3PXP").then(console.log)'
+```
+
+The demo's replay-prevention counter lives only in memory, so wait for the next code when
+logging in again within the same 30-second window.
 
 ## Development commands
 
