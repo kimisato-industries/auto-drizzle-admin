@@ -47,7 +47,7 @@ The package is not published to a registry, and `dist/` is not committed, so ins
 **release tarball**.
 
 ```sh
-pnpm add "https://github.com/yorunoR/auto-drizzle-admin/releases/download/v0.1.0/auto-drizzle-admin-0.1.0.tgz" \
+pnpm add "https://github.com/yorunoR/auto-drizzle-admin/releases/download/v0.2.0/auto-drizzle-admin-0.2.0.tgz" \
   drizzle-orm hono
 ```
 
