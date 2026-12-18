@@ -11,7 +11,9 @@ import type {
   AdminState,
   AdminUser,
   ModelAdminOptions,
+  NavLinkOptions,
   ResolvedModel,
+  ResolvedNavLink,
 } from "./types.js";
 
 /** 設定・登録の失敗はすべてこの接頭辞で投げる。テストがメッセージで検証している。 */
@@ -111,6 +113,8 @@ export function resolveConfig(config: AdminConfig): AdminState["config"] {
 const SLUG_PATTERN = /^[A-Za-z0-9_-]+$/;
 const RESERVED_SLUGS = new Set(["login", "logout", "static", "_lang"]);
 const DEFAULT_LIST_DISPLAY_EXTRA = 4;
+/** サイドメニューのリンクの path。スラッシュ区切りのセグメント (先頭・末尾のスラッシュ無し)。 */
+const NAV_PATH_PATTERN = /^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/;
 
 /** ジェネリクスを string に広げた後のオプション。 */
 type RawOptions = Partial<
@@ -286,6 +290,31 @@ function resolveModel(
   };
 }
 
+function resolveNavLink(
+  path: unknown,
+  rawOptions: unknown,
+  navLinks: ReadonlyMap<string, ResolvedNavLink>,
+): ResolvedNavLink {
+  if (typeof path !== "string" || !NAV_PATH_PATTERN.test(path)) {
+    return fail(
+      `nav link path "${String(path)}" must be "/"-separated segments of letters, digits, "_" and "-" without a leading or trailing "/"`,
+    );
+  }
+  const first = path.split("/")[0] ?? "";
+  if (RESERVED_SLUGS.has(first)) return fail(`nav link path "${path}" is reserved`);
+  if (navLinks.has(path)) return fail(`nav link path "${path}" is already registered`);
+  const options = (rawOptions ?? {}) as Partial<NavLinkOptions>;
+  const label = options.label;
+  if (typeof label !== "string" || label === "") {
+    return fail(`nav link "${path}": label must be a non-empty string`);
+  }
+  return {
+    path,
+    label,
+    permissions: { view: toPermission(options.permissions) },
+  };
+}
+
 /** 全モデルが揃って初めてできる FK の解決とクロスモデル検証。 */
 function resolveForeignKeys(models: ReadonlyMap<string, ResolvedModel>): void {
   for (const model of models.values()) {
@@ -336,6 +365,7 @@ export function resolvedModels(admin: Admin): ReadonlyMap<string, ResolvedModel>
 export function createAdmin(config: AdminConfig): Admin {
   const resolvedConfig = resolveConfig(config);
   const models = new Map<string, ResolvedModel>();
+  const navLinks = new Map<string, ResolvedNavLink>();
   let app: Hono | undefined;
   let mounted: Hono | undefined;
 
@@ -345,7 +375,7 @@ export function createAdmin(config: AdminConfig): Admin {
     if (app === undefined) {
       resolveForeignKeys(models);
       const modelByTable = new Map([...models.values()].map((m) => [m.meta.table, m]));
-      app = buildApp({ config: resolvedConfig, models, modelByTable });
+      app = buildApp({ config: resolvedConfig, models, modelByTable, navLinks });
     }
     return app;
   };
@@ -357,6 +387,13 @@ export function createAdmin(config: AdminConfig): Admin {
       }
       const model = resolveModel(table, options, resolvedConfig.dialect, models);
       models.set(model.slug, model);
+    },
+    navLink(path, options) {
+      if (app !== undefined) {
+        fail("navLink() must be called before admin.app / admin.fetch is used");
+      }
+      const link = resolveNavLink(path, options, navLinks);
+      navLinks.set(link.path, link);
     },
     get app() {
       return finalize();

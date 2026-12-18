@@ -115,8 +115,22 @@ export interface AdminAction<T extends Table> {
   }) => Promise<{ message?: string } | void>;
 }
 
+/** `admin.navLink` のオプション。リンクを置くだけで、ルートは登録しない。 */
+export interface NavLinkOptions {
+  /** サイドメニューに出る名前。翻訳しない。 */
+  label: string;
+  /** 表示できる利用者。既定は全員 (ログイン済み)。 */
+  permissions?: boolean | ((user: AdminUser) => boolean);
+}
+
 export interface Admin {
   register<T extends Table>(table: T, options?: ModelAdminOptions<T>): void;
+  /**
+   * サイドメニューにリンクだけを置く。ルートは登録しないので、リンク先はホストが配信する。
+   * `path` は basePath からの相対 (`"analysis"` / `"analysis/daily"`)。href は
+   * `${basePath}/${path}/` になる。
+   */
+  navLink(path: string, options: NavLinkOptions): void;
   /** getter。初回アクセスでレジストリが確定する。 */
   readonly app: Hono;
   /** 初回呼び出しでレジストリが確定する。 */
@@ -159,6 +173,14 @@ export interface ResolvedModel {
   actions: AdminAction<Table>[];
 }
 
+/** リンクだけのサイドメニュー項目。ルートを持たない。 */
+export interface ResolvedNavLink {
+  /** 正規化済みの相対パス (先頭・末尾にスラッシュ無し)。 */
+  path: string;
+  label: string;
+  permissions: { view: (user: AdminUser) => boolean };
+}
+
 export interface AdminState {
   config: {
     db: unknown;
@@ -177,6 +199,8 @@ export interface AdminState {
   /** slug 順ではなく登録順。 */
   models: ReadonlyMap<string, ResolvedModel>;
   modelByTable: ReadonlyMap<Table, ResolvedModel>;
+  /** 登録順。キーは正規化済みの path。 */
+  navLinks: ReadonlyMap<string, ResolvedNavLink>;
 }
 
 /** `c.req.parseBody({ all: true })` の戻り値。 */
