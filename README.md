@@ -45,7 +45,7 @@ hono ^4.13.13
 レジストリには公開していない。`dist/` も git に入れていないので、**Release の tarball** で入れる。
 
 ```sh
-pnpm add "https://github.com/yorunoR/auto-drizzle-admin/releases/download/v0.2.0/auto-drizzle-admin-0.2.0.tgz" \
+pnpm add "https://github.com/kimisato-industries/auto-drizzle-admin/releases/download/v0.3.0/auto-drizzle-admin-0.3.0.tgz" \
   drizzle-orm hono
 ```
 
@@ -55,7 +55,7 @@ pnpm add "https://github.com/yorunoR/auto-drizzle-admin/releases/download/v0.2.0
 git から直接入れることもできるが、pnpm 12 は依存のビルドを既定で実行しない。
 
 ```sh
-pnpm add "github:yorunoR/auto-drizzle-admin#path:/app" drizzle-orm hono
+pnpm add "github:kimisato-industries/auto-drizzle-admin#path:/app" drizzle-orm hono
 # → ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED。利用者側の pnpm-workspace.yaml に
 #    allowBuilds の key (commit ハッシュ込み) を足すか、`pnpm approve-builds` が要る
 ```

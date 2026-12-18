@@ -47,7 +47,7 @@ The package is not published to a registry, and `dist/` is not committed, so ins
 **release tarball**.
 
 ```sh
-pnpm add "https://github.com/yorunoR/auto-drizzle-admin/releases/download/v0.2.0/auto-drizzle-admin-0.2.0.tgz" \
+pnpm add "https://github.com/kimisato-industries/auto-drizzle-admin/releases/download/v0.3.0/auto-drizzle-admin-0.3.0.tgz" \
   drizzle-orm hono
 ```
 
@@ -58,7 +58,7 @@ Installing straight from git also works, but pnpm 12 does not run dependency bui
 default.
 
 ```sh
-pnpm add "github:yorunoR/auto-drizzle-admin#path:/app" drizzle-orm hono
+pnpm add "github:kimisato-industries/auto-drizzle-admin#path:/app" drizzle-orm hono
 # → ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED. The consumer must add the allowBuilds key
 #    (it includes the commit hash) to pnpm-workspace.yaml, or run `pnpm approve-builds`
 ```
