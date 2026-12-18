@@ -4,6 +4,7 @@ const en = {
   defaultSiteTitle: "Site administration",
   // ナビゲーション / ダッシュボード
   home: "Home",
+  navigation: "Navigation",
   add: "Add",
   change: "Change",
   openList: "View list",
@@ -88,6 +89,7 @@ export type Messages = Readonly<typeof en>;
 const ja: Messages = {
   defaultSiteTitle: "サイト管理",
   home: "ホーム",
+  navigation: "ナビゲーション",
   add: "追加",
   change: "変更",
   openList: "一覧",

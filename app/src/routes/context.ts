@@ -4,11 +4,11 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { Repository } from "../data/repository.js";
 import type { Locale, Messages } from "../messages.js";
 import { addFlash, consumeFlash, type FlashMessage, type FlashOpts } from "../request/flash.js";
-import { canAny } from "../request/permissions.js";
+import { can, canAny } from "../request/permissions.js";
 import type { CookieOpts, Session } from "../request/session.js";
 import type { AdminState, AdminUser, FormBody, ResolvedModel } from "../types.js";
 import { ErrorPage } from "../views/error.js";
-import type { PageChrome } from "../views/layout.js";
+import type { NavItem, PageChrome } from "../views/layout.js";
 
 export interface AdminVars {
   state: AdminState;
@@ -52,6 +52,28 @@ export function requireUser(c: AdminContext): AdminUser {
   return user;
 }
 
+/** サイドメニューの中身。ログインしていないときは空。 */
+function buildNav(c: AdminContext, user: AdminUser | null): NavItem[] {
+  if (user === null) return [];
+  const { state, t } = c.var;
+  const { prefix } = state.config;
+  const path = c.req.path;
+  const homeHref = `${prefix}/`;
+  // Home の href は全パスの接頭辞になるので、現在位置は完全一致だけで判定する。
+  const nav: NavItem[] = [{ label: t.home, href: homeHref, current: path === homeHref }];
+  for (const model of state.models.values()) {
+    if (!can(model, "view", user)) continue;
+    const href = `${prefix}/${model.slug}/`;
+    nav.push({ label: model.label, href, current: path === href || path.startsWith(href) });
+  }
+  for (const link of state.navLinks.values()) {
+    if (!link.permissions.view(user)) continue;
+    const href = `${prefix}/${link.path}/`;
+    nav.push({ label: link.label, href, current: path === href || path.startsWith(href) });
+  }
+  return nav;
+}
+
 /** middleware チェーン内で描くページの共通部分。`trail` は Home の後ろに続く。 */
 export function pageChrome(
   c: AdminContext,
@@ -76,6 +98,7 @@ export function pageChrome(
     currentUrl: url.pathname + url.search,
     flash,
     breadcrumbs: [{ label: t.home, href: `${prefix}/` }, ...trail],
+    nav: buildNav(c, user),
   };
 }
 
@@ -98,6 +121,7 @@ function minimalChrome(c: AdminContext, title: string): PageChrome {
     currentUrl: null,
     flash: [],
     breadcrumbs: [{ label: t.home, href: `${prefix}/` }],
+    nav: [],
   };
 }
 
