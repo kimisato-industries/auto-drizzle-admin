@@ -180,6 +180,35 @@ the host's own login flow there.
 | `permissions` | `view` / `add` / `change` / `delete` |
 | `actions` | Bulk actions as `{ name, label, confirm?, run }` |
 
+## Sidebar links (`admin.navLink`)
+
+The host serves screens under `basePath`; the library only adds the sidebar entry.
+No route is registered. Register the target on your Hono app before mounting `admin.app`,
+so it matches before the admin's catch-all.
+
+```ts
+admin.navLink("analysis", { label: "Analysis", permissions: (user) => user.id === "1" });
+
+const app = new Hono();
+app.get("/admin/analysis/", (c) => c.text("analysis"));
+app.route("/admin", admin.app);
+```
+
+| Argument | Description |
+| --- | --- |
+| `path` | Relative to `basePath`. `/`-separated segments like `"analysis"` or `"reports/daily"`, without a leading or trailing `/`. The first segment cannot be a reserved word (`login` / `logout` / `static` / `_lang`) |
+| `label` | Name shown in the sidebar (not translated) |
+| `permissions` | `boolean` or `(user) => boolean`. Default: everyone. `false` hides the entry |
+
+The href becomes `${basePath}/${path}/`. Register before the first read of
+`admin.app` / `admin.fetch`, like `admin.register`.
+
+A route registered before `admin.app` does not pass through the admin's middleware (auth, CSRF,
+etc.); check authentication and authorization in the host if needed.
+
+The sidebar lists Home, the models the user can view, and the links the user can view,
+in registration order. It is not drawn on the login page or minimal error pages.
+
 ## Routes
 
 ```

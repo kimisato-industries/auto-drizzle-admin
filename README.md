@@ -175,6 +175,35 @@ const admin = createAdmin({
 | `permissions` | `view` / `add` / `change` / `delete` |
 | `actions` | 一括操作用の `{ name, label, confirm?, run }` |
 
+## サイドメニューのリンク (`admin.navLink`)
+
+`basePath` の下の画面はホスト側で配信し、サイドメニューにリンクだけ足します。
+ルートは登録されません。リンク先は `admin.app` をマウントする前にホストの Hono アプリへ
+登録します (`admin.app` の catch-all より先に一致させるため)。
+
+```ts
+admin.navLink("analysis", { label: "Analysis", permissions: (user) => user.id === "1" });
+
+const app = new Hono();
+app.get("/admin/analysis/", (c) => c.text("analysis"));
+app.route("/admin", admin.app);
+```
+
+| 引数 | 説明 |
+| --- | --- |
+| `path` | `basePath` からの相対。`"analysis"` / `"reports/daily"` のように `/` 区切りで、先頭・末尾の `/` は付けない。先頭セグメントは予約語 (`login` / `logout` / `static` / `_lang`) に使えない |
+| `label` | サイドメニューに出る名前 (翻訳しない) |
+| `permissions` | `boolean` か `(user) => boolean`。既定は全員。false ならメニューに出さない |
+
+href は `${basePath}/${path}/` になります。登録は `admin.register` と同じく
+`admin.app` / `admin.fetch` を最初に読む前に呼びます。
+
+`admin.app` の前に置いたルートは admin のミドルウェア (認証・CSRF など) を通らないので、
+必要ならホスト側で認証・認可を確認してください。
+
+サイドメニューには Home・閲覧できるモデル・閲覧できるリンクが登録順に並びます。
+ログイン画面と最小限のエラー画面には出ません。
+
 ## ルート
 
 ```
