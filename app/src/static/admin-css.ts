@@ -129,7 +129,41 @@ a:hover { text-decoration: none; }
 
 /* --------------------------------------------------------------- layout */
 
+.admin-layout {
+  display: flex;
+  align-items: flex-start;
+}
+#sidebar {
+  flex: 0 0 200px;
+  padding: 20px 0 20px 24px;
+}
+#sidebar ul {
+  position: sticky;
+  top: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+#sidebar a {
+  display: block;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  color: var(--fg-soft);
+  font-size: 13px;
+  text-decoration: none;
+}
+#sidebar a:hover { background: var(--bg); color: var(--accent); }
+#sidebar li.current a {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
 #content {
+  flex: 1 1 auto;
+  min-width: 0;
   padding: 20px 24px 64px;
   max-width: 1100px;
   margin: 0 auto;
@@ -539,6 +573,9 @@ form { margin: 0; }
   .header-tools { gap: 12px; }
   .breadcrumbs { padding: 8px 16px; }
   .messagelist { margin: 12px 16px 0; }
+  .admin-layout { flex-direction: column; }
+  #sidebar { flex: none; width: 100%; padding: 12px 16px 0; }
+  #sidebar ul { position: static; display: flex; flex-wrap: wrap; gap: 4px; }
   #content { padding: 16px 16px 40px; }
   #content.wide { max-width: none; }
 #content h1 { font-size: 20px; }

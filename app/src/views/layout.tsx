@@ -5,6 +5,12 @@ import { ADMIN_CSS_VERSION } from "../static/admin-css.js";
 import type { AdminUser } from "../types.js";
 import { FLASH_ICONS, Icon } from "./icons.js";
 
+export interface NavItem {
+  label: string;
+  href: string;
+  current: boolean;
+}
+
 export interface PageChrome {
   locale: Locale;
   t: Messages;
@@ -20,6 +26,8 @@ export interface PageChrome {
   flash: FlashMessage[];
   /** 先頭は常に Home -> `${prefix}/`。 */
   breadcrumbs: { label: string; href?: string }[];
+  /** サイドメニュー。空なら描かない (ログイン画面や最小限のエラー画面)。 */
+  nav: NavItem[];
   /** 一覧のように横幅を使いたいページで true。`#content` の max-width を外す。 */
   wide?: boolean;
 }
@@ -117,9 +125,24 @@ export function Layout(props: PageChrome & { children?: Child }) {
             ))}
           </ul>
         ) : null}
-        <main id="content" class={props.wide ? "wide" : undefined}>
-          {props.children}
-        </main>
+        <div class="admin-layout">
+          {props.nav.length > 0 ? (
+            <nav id="sidebar" aria-label={t.navigation}>
+              <ul>
+                {props.nav.map((item) => (
+                  <li class={item.current ? "current" : undefined}>
+                    <a href={item.href} aria-current={item.current ? "page" : undefined}>
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
+          <main id="content" class={props.wide ? "wide" : undefined}>
+            {props.children}
+          </main>
+        </div>
       </body>
     </html>
   );

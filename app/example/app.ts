@@ -88,9 +88,13 @@ export async function createExampleApp(opts: {
     };
   }
   const admin = await createExampleAdmin({ secret: opts.secret, auth });
+  // サイドメニューにリンクだけを足す例。画面はホスト側で配信する。
+  admin.navLink("analysis", { label: "Analysis" });
 
   const app = new Hono();
   app.get("/", (c) => c.redirect("/admin/"));
+  // admin の catch-all より先に一致させるため、admin.app をマウントする前に登録する。
+  app.get("/admin/analysis/", (c) => c.text("Analysis page served by the host"));
   // `admin.app` を読むとレジストリが確定するので、登録の誤りはここで表面化する。
   app.route("/admin", admin.app);
   return { app, admin };

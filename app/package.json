@@ -1,6 +1,6 @@
 {
   "name": "auto-drizzle-admin",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Django Admin-style, server-rendered CRUD admin for Drizzle ORM tables (learning rebuild)",
   "type": "module",

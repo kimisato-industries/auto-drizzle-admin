@@ -47,7 +47,7 @@ The package is not published to a registry, and `dist/` is not committed, so ins
 **release tarball**.
 
 ```sh
-pnpm add "https://github.com/yorunoR/auto-drizzle-admin/releases/download/v0.2.0/auto-drizzle-admin-0.2.0.tgz" \
+pnpm add "https://github.com/kimisato-industries/auto-drizzle-admin/releases/download/v0.3.0/auto-drizzle-admin-0.3.0.tgz" \
   drizzle-orm hono
 ```
 
@@ -58,7 +58,7 @@ Installing straight from git also works, but pnpm 12 does not run dependency bui
 default.
 
 ```sh
-pnpm add "github:yorunoR/auto-drizzle-admin#path:/app" drizzle-orm hono
+pnpm add "github:kimisato-industries/auto-drizzle-admin#path:/app" drizzle-orm hono
 # → ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED. The consumer must add the allowBuilds key
 #    (it includes the commit hash) to pnpm-workspace.yaml, or run `pnpm approve-builds`
 ```
@@ -179,6 +179,35 @@ the host's own login flow there.
 | `hooks` | `beforeSave` / `afterSave` / `beforeDelete` |
 | `permissions` | `view` / `add` / `change` / `delete` |
 | `actions` | Bulk actions as `{ name, label, confirm?, run }` |
+
+## Sidebar links (`admin.navLink`)
+
+The host serves screens under `basePath`; the library only adds the sidebar entry.
+No route is registered. Register the target on your Hono app before mounting `admin.app`,
+so it matches before the admin's catch-all.
+
+```ts
+admin.navLink("analysis", { label: "Analysis", permissions: (user) => user.id === "1" });
+
+const app = new Hono();
+app.get("/admin/analysis/", (c) => c.text("analysis"));
+app.route("/admin", admin.app);
+```
+
+| Argument | Description |
+| --- | --- |
+| `path` | Relative to `basePath`. `/`-separated segments like `"analysis"` or `"reports/daily"`, without a leading or trailing `/`. The first segment cannot be a reserved word (`login` / `logout` / `static` / `_lang`) |
+| `label` | Name shown in the sidebar (not translated) |
+| `permissions` | `boolean` or `(user) => boolean`. Default: everyone. `false` hides the entry |
+
+The href becomes `${basePath}/${path}/`. Register before the first read of
+`admin.app` / `admin.fetch`, like `admin.register`.
+
+A route registered before `admin.app` does not pass through the admin's middleware (auth, CSRF,
+etc.); check authentication and authorization in the host if needed.
+
+The sidebar lists Home, the models the user can view, and the links the user can view,
+in registration order. It is not drawn on the login page or minimal error pages.
 
 ## Routes
 
