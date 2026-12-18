@@ -19,6 +19,7 @@ export type {
   ColumnKey,
   HookCtx,
   ModelAdminOptions,
+  NavLinkOptions,
   Row,
   SecondFactorConfig,
   WidgetType,
