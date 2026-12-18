@@ -11,7 +11,7 @@ Hono + Hono JSX で動き、クライアント側の JS は「すべて選択」
 ## レイアウト
 
 ```
-app/        ライブラリ本体 (npm パッケージ auto-drizzle-admin)
+app/        ライブラリ本体 (npm パッケージ @kimisato-industries/auto-drizzle-admin)
   src/      実装
   test/     テストとフィクスチャ
   example/  users / posts / tags のデモ
@@ -42,15 +42,23 @@ hono ^4.13.13
 
 ## インストール
 
-レジストリには公開していない。`dist/` も git に入れていないので、**Release の tarball** で入れる。
+npm に公開している (`@kimisato-industries/auto-drizzle-admin`)。
 
 ```sh
-pnpm add "https://github.com/kimisato-industries/auto-drizzle-admin/releases/download/v0.5.0/auto-drizzle-admin-0.5.0.tgz" \
+pnpm add @kimisato-industries/auto-drizzle-admin drizzle-orm hono
+```
+
+`drizzle-orm` と `hono` は peerDependencies なので、一緒に入れる。
+
+レジストリを使わずに、**Release の tarball** で入れることもできる。
+
+```sh
+pnpm add "https://github.com/kimisato-industries/auto-drizzle-admin/releases/download/v0.5.0/kimisato-industries-auto-drizzle-admin-0.5.0.tgz" \
   drizzle-orm hono
 ```
 
-`v*` タグを push すると CI が `pnpm pack` して tarball を Release に添付する。`prepack` が
-`dist/` をビルドしてから詰めるので、リポジトリにもコミットにもビルド成果物は要らない。
+`v*` タグを push すると CI が `pnpm pack` して tarball を Release に添付し、同時に npm へ公開する。
+`prepack` が `dist/` をビルドしてから詰めるので、リポジトリにもコミットにもビルド成果物は要らない。
 
 git から直接入れることもできるが、pnpm 12 は依存のビルドを既定で実行しない。
 
@@ -60,15 +68,13 @@ pnpm add "github:kimisato-industries/auto-drizzle-admin#path:/app" drizzle-orm h
 #    allowBuilds の key (commit ハッシュ込み) を足すか、`pnpm approve-builds` が要る
 ```
 
-`drizzle-orm` と `hono` は peerDependencies なので、上のように一緒に入れる。
-
 ## 使い方
 
 ```ts
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { Hono } from "hono";
-import { createAdmin } from "auto-drizzle-admin";
+import { createAdmin } from "@kimisato-industries/auto-drizzle-admin";
 import { authors, posts } from "./schema.js";
 
 const db = drizzle(new Database("app.sqlite"));
@@ -113,7 +119,7 @@ export default app;
 secret の生成・保管・登録画面・リカバリコード・コードの再利用防止とレート制限はホスト側の責務です。
 
 ```ts
-import { generateTotpSecret, totpUri, verifyTotp } from "auto-drizzle-admin";
+import { generateTotpSecret, totpUri, verifyTotp } from "@kimisato-industries/auto-drizzle-admin";
 
 // 登録時: secret をホストのユーザーへ保存し、QR で一度だけ渡す
 const totpSecret = generateTotpSecret();

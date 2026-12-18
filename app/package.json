@@ -1,8 +1,9 @@
 {
-  "name": "auto-drizzle-admin",
+  "name": "@kimisato-industries/auto-drizzle-admin",
   "version": "0.5.0",
-  "private": true,
-  "description": "Django Admin-style, server-rendered CRUD admin for Drizzle ORM tables (learning rebuild)",
+  "description": "Django Admin-style, server-rendered CRUD admin for Drizzle ORM tables",
+  "license": "MIT",
+  "author": "Yoshioka",
   "type": "module",
   "exports": {
     ".": {
@@ -11,13 +12,36 @@
       "default": "./dist/index.js"
     }
   },
+  "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
     "src",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kimisato-industries/auto-drizzle-admin.git",
+    "directory": "app"
+  },
+  "homepage": "https://github.com/kimisato-industries/auto-drizzle-admin#readme",
+  "bugs": {
+    "url": "https://github.com/kimisato-industries/auto-drizzle-admin/issues"
+  },
+  "keywords": [
+    "drizzle",
+    "drizzle-orm",
+    "admin",
+    "hono",
+    "crud",
+    "sqlite",
+    "postgres"
+  ],
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",

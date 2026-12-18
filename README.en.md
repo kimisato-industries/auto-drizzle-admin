@@ -11,7 +11,7 @@ Development happens inside a Docker container.
 ## Layout
 
 ```
-app/        the library (npm package auto-drizzle-admin)
+app/        the library (npm package @kimisato-industries/auto-drizzle-admin)
   src/      implementation
   test/     tests and fixtures
   example/  demo with users / posts / tags
@@ -43,16 +43,24 @@ hono ^4.13.13
 
 ## Install
 
-The package is not published to a registry, and `dist/` is not committed, so install it from a
-**release tarball**.
+The package is published to npm as `@kimisato-industries/auto-drizzle-admin`.
 
 ```sh
-pnpm add "https://github.com/kimisato-industries/auto-drizzle-admin/releases/download/v0.5.0/auto-drizzle-admin-0.5.0.tgz" \
+pnpm add @kimisato-industries/auto-drizzle-admin drizzle-orm hono
+```
+
+`drizzle-orm` and `hono` are peer dependencies, so install them alongside the package.
+
+You can also install from a **release tarball** without the registry.
+
+```sh
+pnpm add "https://github.com/kimisato-industries/auto-drizzle-admin/releases/download/v0.5.0/kimisato-industries-auto-drizzle-admin-0.5.0.tgz" \
   drizzle-orm hono
 ```
 
-Pushing a `v*` tag makes CI run `pnpm pack` and attach the tarball to the release. `prepack`
-builds `dist/` before packing, so no build artifacts live in the repository.
+Pushing a `v*` tag makes CI run `pnpm pack`, attach the tarball to the release and publish the
+package to npm. `prepack` builds `dist/` before packing, so no build artifacts live in the
+repository.
 
 Installing straight from git also works, but pnpm 12 does not run dependency build scripts by
 default.
@@ -63,15 +71,13 @@ pnpm add "github:kimisato-industries/auto-drizzle-admin#path:/app" drizzle-orm h
 #    (it includes the commit hash) to pnpm-workspace.yaml, or run `pnpm approve-builds`
 ```
 
-`drizzle-orm` and `hono` are peer dependencies, so install them alongside the package.
-
 ## Usage
 
 ```ts
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { Hono } from "hono";
-import { createAdmin } from "auto-drizzle-admin";
+import { createAdmin } from "@kimisato-industries/auto-drizzle-admin";
 import { authors, posts } from "./schema.js";
 
 const db = drizzle(new Database("app.sqlite"));
@@ -117,7 +123,7 @@ Secret generation and storage, enrollment UI, recovery codes, code replay preven
 limiting are the host's responsibility.
 
 ```ts
-import { generateTotpSecret, totpUri, verifyTotp } from "auto-drizzle-admin";
+import { generateTotpSecret, totpUri, verifyTotp } from "@kimisato-industries/auto-drizzle-admin";
 
 // Enrollment: store the secret on the user and hand it over once as a QR code
 const totpSecret = generateTotpSecret();

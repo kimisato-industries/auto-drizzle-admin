@@ -176,6 +176,16 @@ views/ (JSX)          routes/ (Hono handlers)        static/ (CSS, JS)
   ホスト配信ルートへ遷移できること、現在位置の判定と不正な値の拒否のテスト。
 - 理解ポイント: href の形はホストのルート定義に合わせる。判定はパスのセグメント境界で行う。
 
+### Phase 17 — npm 公開 — 完了
+- やること: `@kimisato-industries/auto-drizzle-admin` として npm に公開する。スコープ付き・MIT。
+  `private` を外し、メタデータ (`license` / `repository` / `homepage` / `bugs` / `keywords` /
+  `author` / `publishConfig.access`) と `app/README.md` / `LICENSE` を追加する。
+- 完了条件: `pnpm pack` に `dist` / `src` / `README.md` / `LICENSE` が入る。CI の `v*` タグで
+  Release tarball と npm publish の両方が走る。テスト・typecheck・lint・build が通る。
+- 理解ポイント: npm の新しいパッケージ名は小文字だけ (スコープも `@kimisato-industries`)。スコープ付きは
+  `publishConfig.access: "public"` が無いと既定で private 扱いになる。スコープ付きの pack
+  ファイル名は `kimisato-industries-auto-drizzle-admin-<version>.tgz`。
+
 ## 4. 進め方のルール
 
 1. フェーズ開始時に **「何を作るか・なぜか・どこが難しいか」** を説明する。
