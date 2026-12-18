@@ -37,6 +37,7 @@ async function pages() {
         label: "Articles",
         listDisplay: ["id", "title", "authorId"],
       });
+      admin.navLink("analysis", { label: "Analysis" });
     },
   });
   const login = csrfOf(await (await a.fetch("/admin/login/")).text());
