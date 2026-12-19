@@ -1,5 +1,5 @@
 // package.json の version と一致させる (test/version.test.ts が検査する)。
-export const VERSION = "0.3.0";
+export const VERSION = "0.4.0";
 
 export { createAdmin } from "./admin.js";
 export {
