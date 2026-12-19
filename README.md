@@ -195,8 +195,10 @@ app.route("/admin", admin.app);
 | `label` | サイドメニューに出る名前 (翻訳しない) |
 | `permissions` | `boolean` か `(user) => boolean`。既定は全員。false ならメニューに出さない |
 | `position` | `"start"` か `"end"`。既定は `"start"` (Home の直後・モデルの前)。`"end"` はモデルの後。同じ位置の中では登録順 |
+| `trailingSlash` | `boolean`。既定は `true`。href の末尾に `/` を付ける。`false` なら `${basePath}/${path}` |
 
-href は `${basePath}/${path}/` になります。登録は `admin.register` と同じく
+href は `${basePath}/${path}/` になります (`trailingSlash: false` なら `${basePath}/${path}`)。
+登録は `admin.register` と同じく
 `admin.app` / `admin.fetch` を最初に読む前に呼びます。
 
 `admin.app` の前に置いたルートは admin のミドルウェア (認証・CSRF など) を通らないので、
