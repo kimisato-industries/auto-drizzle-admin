@@ -312,11 +312,16 @@ function resolveNavLink(
   if (position !== "start" && position !== "end") {
     return fail(`nav link "${path}": position must be "start" or "end"`);
   }
+  const trailingSlash = options.trailingSlash ?? true;
+  if (typeof trailingSlash !== "boolean") {
+    return fail(`nav link "${path}": trailingSlash must be a boolean`);
+  }
   return {
     path,
     label,
     permissions: { view: toPermission(options.permissions) },
     position,
+    trailingSlash,
   };
 }
 
