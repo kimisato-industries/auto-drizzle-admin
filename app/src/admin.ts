@@ -308,10 +308,15 @@ function resolveNavLink(
   if (typeof label !== "string" || label === "") {
     return fail(`nav link "${path}": label must be a non-empty string`);
   }
+  const position = options.position ?? "start";
+  if (position !== "start" && position !== "end") {
+    return fail(`nav link "${path}": position must be "start" or "end"`);
+  }
   return {
     path,
     label,
     permissions: { view: toPermission(options.permissions) },
+    position,
   };
 }
 

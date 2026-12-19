@@ -194,6 +194,7 @@ app.route("/admin", admin.app);
 | `path` | `basePath` からの相対。`"analysis"` / `"reports/daily"` のように `/` 区切りで、先頭・末尾の `/` は付けない。先頭セグメントは予約語 (`login` / `logout` / `static` / `_lang`) に使えない |
 | `label` | サイドメニューに出る名前 (翻訳しない) |
 | `permissions` | `boolean` か `(user) => boolean`。既定は全員。false ならメニューに出さない |
+| `position` | `"start"` か `"end"`。既定は `"start"` (Home の直後・モデルの前)。`"end"` はモデルの後。同じ位置の中では登録順 |
 
 href は `${basePath}/${path}/` になります。登録は `admin.register` と同じく
 `admin.app` / `admin.fetch` を最初に読む前に呼びます。
@@ -201,7 +202,8 @@ href は `${basePath}/${path}/` になります。登録は `admin.register` と
 `admin.app` の前に置いたルートは admin のミドルウェア (認証・CSRF など) を通らないので、
 必要ならホスト側で認証・認可を確認してください。
 
-サイドメニューには Home・閲覧できるモデル・閲覧できるリンクが登録順に並びます。
+サイドメニューには Home・閲覧できるリンク (既定はモデルの前)・閲覧できるモデルが並びます。
+リンクは `position` で末尾にも置けます。
 ログイン画面と最小限のエラー画面には出ません。
 
 ## ルート

@@ -25,16 +25,17 @@ const registerModels = (admin: Admin) => {
 };
 
 describe("sidebar", () => {
-  it("lists Home, models and nav links in registration order", async () => {
+  it("lists Home, nav links and models in registration order", async () => {
     const a = await signedIn({
       register: (admin) => {
         registerModels(admin);
         admin.navLink("analysis", { label: "Analysis" });
+        admin.navLink("stats", { label: "Stats" });
       },
     });
     const html = await (await a.fetch("/admin/")).text();
     expect(html).toContain('id="sidebar"');
-    const order = ["Home", "Authors", "Articles", "Analysis"].map((label) =>
+    const order = ["Home", "Analysis", "Stats", "Authors", "Articles"].map((label) =>
       html.indexOf(`>${label}</a>`),
     );
     expect(order.every((i) => i >= 0)).toBe(true);
@@ -42,6 +43,23 @@ describe("sidebar", () => {
     expect(html).toMatch(
       /<li class="current"><a href="\/admin\/" aria-current="page">Home<\/a><\/li>/,
     );
+    a.close();
+  });
+
+  it('places nav links after models when position is "end"', async () => {
+    const a = await signedIn({
+      register: (admin) => {
+        registerModels(admin);
+        admin.navLink("analysis", { label: "Analysis", position: "end" });
+        admin.navLink("stats", { label: "Stats" });
+      },
+    });
+    const html = await (await a.fetch("/admin/")).text();
+    const order = ["Home", "Stats", "Authors", "Articles", "Analysis"].map((label) =>
+      html.indexOf(`>${label}</a>`),
+    );
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((x, y) => x - y));
     a.close();
   });
 
@@ -187,6 +205,9 @@ describe("navLink", () => {
     );
     expect(() => a.navLink("analysis", { label: "" })).toThrow(
       'auto-drizzle-admin: nav link "analysis": label must be a non-empty string',
+    );
+    expect(() => a.navLink("bad", { label: "Bad", position: "middle" as never })).toThrow(
+      'auto-drizzle-admin: nav link "bad": position must be "start" or "end"',
     );
     a.navLink("analysis", { label: "Analysis" });
     expect(() => a.navLink("analysis", { label: "Again" })).toThrow(

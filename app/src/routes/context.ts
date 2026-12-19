@@ -61,16 +61,20 @@ function buildNav(c: AdminContext, user: AdminUser | null): NavItem[] {
   const homeHref = `${prefix}/`;
   // Home の href は全パスの接頭辞になるので、現在位置は完全一致だけで判定する。
   const nav: NavItem[] = [{ label: t.home, href: homeHref, current: path === homeHref }];
+  const endLinks: NavItem[] = [];
+  for (const link of state.navLinks.values()) {
+    if (!link.permissions.view(user)) continue;
+    const href = `${prefix}/${link.path}/`;
+    const item = { label: link.label, href, current: path === href || path.startsWith(href) };
+    if (link.position === "end") endLinks.push(item);
+    else nav.push(item);
+  }
   for (const model of state.models.values()) {
     if (!can(model, "view", user)) continue;
     const href = `${prefix}/${model.slug}/`;
     nav.push({ label: model.label, href, current: path === href || path.startsWith(href) });
   }
-  for (const link of state.navLinks.values()) {
-    if (!link.permissions.view(user)) continue;
-    const href = `${prefix}/${link.path}/`;
-    nav.push({ label: link.label, href, current: path === href || path.startsWith(href) });
-  }
+  nav.push(...endLinks);
   return nav;
 }
 
