@@ -47,7 +47,7 @@ The package is not published to a registry, and `dist/` is not committed, so ins
 **release tarball**.
 
 ```sh
-pnpm add "https://github.com/kimisato-industries/auto-drizzle-admin/releases/download/v0.4.0/auto-drizzle-admin-0.4.0.tgz" \
+pnpm add "https://github.com/kimisato-industries/auto-drizzle-admin/releases/download/v0.5.0/auto-drizzle-admin-0.5.0.tgz" \
   drizzle-orm hono
 ```
 
@@ -200,8 +200,10 @@ app.route("/admin", admin.app);
 | `label` | Name shown in the sidebar (not translated) |
 | `permissions` | `boolean` or `(user) => boolean`. Default: everyone. `false` hides the entry |
 | `position` | `"start"` or `"end"`. Default `"start"` (right after Home, before models). `"end"` puts it after models. Registration order is kept within each position |
+| `trailingSlash` | `boolean`. Default `true`. Adds a trailing `/` to the href. When `false`, the href is `${basePath}/${path}` |
 
-The href becomes `${basePath}/${path}/`. Register before the first read of
+The href becomes `${basePath}/${path}/` (or `${basePath}/${path}` with `trailingSlash: false`).
+Register before the first read of
 `admin.app` / `admin.fetch`, like `admin.register`.
 
 A route registered before `admin.app` does not pass through the admin's middleware (auth, CSRF,

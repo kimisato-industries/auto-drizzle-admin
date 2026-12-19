@@ -141,6 +141,62 @@ describe("navLink", () => {
     ctx.close();
   });
 
+  it("omits the trailing slash when trailingSlash is false", async () => {
+    const a = await signedIn({
+      register: (admin) => {
+        registerModels(admin);
+        admin.navLink("analysis", { label: "Analysis", trailingSlash: false });
+      },
+    });
+    const html = await (await a.fetch("/admin/")).text();
+    expect(html).toContain('href="/admin/analysis"');
+    expect(html).not.toContain('href="/admin/analysis/"');
+    a.close();
+  });
+
+  it("links to a host route without a trailing slash", async () => {
+    const ctx = setup();
+    const admin = createAdmin({
+      db: ctx.db,
+      dialect: "sqlite",
+      basePath: "/admin",
+      secret: "s".repeat(32),
+      auth: { getUser: async () => ({ id: "1", name: "Admin" }) },
+    });
+    admin.register(ctx.schema.authors, { label: "Authors" });
+    admin.navLink("analysis", { label: "Analysis", trailingSlash: false });
+
+    const host = new Hono();
+    host.get("/admin/analysis", (c) => c.text("host analysis"));
+    host.route("/admin", admin.app);
+
+    const dash = await host.request("/admin/");
+    expect(dash.status).toBe(200);
+    expect(await dash.text()).toContain('href="/admin/analysis"');
+    const res = await host.request("/admin/analysis");
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe("host analysis");
+    ctx.close();
+  });
+
+  it("marks a link current whether or not the visited path has a trailing slash", async () => {
+    const a = await signedIn({
+      register: (admin) => {
+        registerModels(admin);
+        admin.navLink("analysis", { label: "Analysis", trailingSlash: false });
+      },
+    });
+    const html = await (await a.fetch("/admin/analysis/")).text();
+    expect(html).toMatch(
+      /<li class="current"><a href="\/admin\/analysis" aria-current="page">Analysis<\/a><\/li>/,
+    );
+    const sibling = await (await a.fetch("/admin/analysis-other/")).text();
+    expect(sibling).not.toMatch(
+      /<li class="current"><a href="\/admin\/analysis" aria-current="page">Analysis<\/a><\/li>/,
+    );
+    a.close();
+  });
+
   it("hides the link when permissions is false", async () => {
     const a = await signedIn({
       register: (admin) => {
@@ -208,6 +264,9 @@ describe("navLink", () => {
     );
     expect(() => a.navLink("bad", { label: "Bad", position: "middle" as never })).toThrow(
       'auto-drizzle-admin: nav link "bad": position must be "start" or "end"',
+    );
+    expect(() => a.navLink("bad", { label: "Bad", trailingSlash: "no" as never })).toThrow(
+      'auto-drizzle-admin: nav link "bad": trailingSlash must be a boolean',
     );
     a.navLink("analysis", { label: "Analysis" });
     expect(() => a.navLink("analysis", { label: "Again" })).toThrow(
