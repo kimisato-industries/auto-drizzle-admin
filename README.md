@@ -45,7 +45,7 @@ hono ^4.13.13
 レジストリには公開していない。`dist/` も git に入れていないので、**Release の tarball** で入れる。
 
 ```sh
-pnpm add "https://github.com/kimisato-industries/auto-drizzle-admin/releases/download/v0.4.0/auto-drizzle-admin-0.4.0.tgz" \
+pnpm add "https://github.com/kimisato-industries/auto-drizzle-admin/releases/download/v0.5.0/auto-drizzle-admin-0.5.0.tgz" \
   drizzle-orm hono
 ```
 
