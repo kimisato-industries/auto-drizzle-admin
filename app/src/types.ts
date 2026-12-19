@@ -121,6 +121,11 @@ export interface NavLinkOptions {
   label: string;
   /** 表示できる利用者。既定は全員 (ログイン済み)。 */
   permissions?: boolean | ((user: AdminUser) => boolean);
+  /**
+   * サイドメニューでの位置。`"start"` (既定) は Home の直後・モデルの前、
+   * `"end"` はモデルの後。同じ位置の中では登録順に並ぶ。
+   */
+  position?: "start" | "end";
 }
 
 export interface Admin {
@@ -179,6 +184,7 @@ export interface ResolvedNavLink {
   path: string;
   label: string;
   permissions: { view: (user: AdminUser) => boolean };
+  position: "start" | "end";
 }
 
 export interface AdminState {

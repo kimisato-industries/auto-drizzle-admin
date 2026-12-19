@@ -47,7 +47,7 @@ The package is not published to a registry, and `dist/` is not committed, so ins
 **release tarball**.
 
 ```sh
-pnpm add "https://github.com/kimisato-industries/auto-drizzle-admin/releases/download/v0.3.0/auto-drizzle-admin-0.3.0.tgz" \
+pnpm add "https://github.com/kimisato-industries/auto-drizzle-admin/releases/download/v0.4.0/auto-drizzle-admin-0.4.0.tgz" \
   drizzle-orm hono
 ```
 
@@ -199,6 +199,7 @@ app.route("/admin", admin.app);
 | `path` | Relative to `basePath`. `/`-separated segments like `"analysis"` or `"reports/daily"`, without a leading or trailing `/`. The first segment cannot be a reserved word (`login` / `logout` / `static` / `_lang`) |
 | `label` | Name shown in the sidebar (not translated) |
 | `permissions` | `boolean` or `(user) => boolean`. Default: everyone. `false` hides the entry |
+| `position` | `"start"` or `"end"`. Default `"start"` (right after Home, before models). `"end"` puts it after models. Registration order is kept within each position |
 
 The href becomes `${basePath}/${path}/`. Register before the first read of
 `admin.app` / `admin.fetch`, like `admin.register`.
@@ -206,8 +207,9 @@ The href becomes `${basePath}/${path}/`. Register before the first read of
 A route registered before `admin.app` does not pass through the admin's middleware (auth, CSRF,
 etc.); check authentication and authorization in the host if needed.
 
-The sidebar lists Home, the models the user can view, and the links the user can view,
-in registration order. It is not drawn on the login page or minimal error pages.
+The sidebar lists Home, the links the user can view (before models by default), and the models
+the user can view. Use `position: "end"` to place links after the models. It is not drawn on the
+login page or minimal error pages.
 
 ## Routes
 
