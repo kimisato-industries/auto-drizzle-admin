@@ -64,8 +64,10 @@ function buildNav(c: AdminContext, user: AdminUser | null): NavItem[] {
   const endLinks: NavItem[] = [];
   for (const link of state.navLinks.values()) {
     if (!link.permissions.view(user)) continue;
-    const href = `${prefix}/${link.path}/`;
-    const item = { label: link.label, href, current: path === href || path.startsWith(href) };
+    const base = `${prefix}/${link.path}`;
+    const href = link.trailingSlash ? `${base}/` : base;
+    const current = path === base || path.startsWith(`${base}/`);
+    const item = { label: link.label, href, current };
     if (link.position === "end") endLinks.push(item);
     else nav.push(item);
   }

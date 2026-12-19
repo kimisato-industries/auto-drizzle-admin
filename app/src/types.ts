@@ -126,6 +126,11 @@ export interface NavLinkOptions {
    * `"end"` はモデルの後。同じ位置の中では登録順に並ぶ。
    */
   position?: "start" | "end";
+  /**
+   * href の末尾に `/` を付けるか。既定は `true`。
+   * `false` なら `${basePath}/${path}` になる。
+   */
+  trailingSlash?: boolean;
 }
 
 export interface Admin {
@@ -133,7 +138,7 @@ export interface Admin {
   /**
    * サイドメニューにリンクだけを置く。ルートは登録しないので、リンク先はホストが配信する。
    * `path` は basePath からの相対 (`"analysis"` / `"analysis/daily"`)。href は
-   * `${basePath}/${path}/` になる。
+   * `${basePath}/${path}/` (trailingSlash: false なら `${basePath}/${path}`) になる。
    */
   navLink(path: string, options: NavLinkOptions): void;
   /** getter。初回アクセスでレジストリが確定する。 */
@@ -185,6 +190,7 @@ export interface ResolvedNavLink {
   label: string;
   permissions: { view: (user: AdminUser) => boolean };
   position: "start" | "end";
+  trailingSlash: boolean;
 }
 
 export interface AdminState {
